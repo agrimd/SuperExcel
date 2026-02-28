@@ -3,6 +3,7 @@ import FileUpload from './components/FileUpload';
 import DataPreview from './components/DataPreview';
 import PatientVitalSelector from './components/PatientVitalSelector';
 import CorrelationMatrix from './components/CorrelationMatrix';
+import PerPatientMatrix from './components/PerPatientMatrix';
 import ScatterPlotGrid from './components/ScatterPlot';
 import { parseExcelFile, detectAndParseFormat, parseWithConfig } from './utils/excelParser';
 import { buildCorrelationMatrix } from './utils/statistics';
@@ -171,7 +172,13 @@ export default function App() {
                   className={`tab-btn ${analysisTab === 'matrix' ? 'active' : ''}`}
                   onClick={() => setAnalysisTab('matrix')}
                 >
-                  Correlation Matrix
+                  Across Patients
+                </button>
+                <button
+                  className={`tab-btn ${analysisTab === 'perpatient' ? 'active' : ''}`}
+                  onClick={() => setAnalysisTab('perpatient')}
+                >
+                  Per Patient
                 </button>
                 <button
                   className={`tab-btn ${analysisTab === 'scatter' ? 'active' : ''}`}
@@ -191,16 +198,35 @@ export default function App() {
                 {analysisTab === 'matrix' && (
                   <div className="tab-pane">
                     <div className="pane-header">
-                      <h3>Correlation Matrix</h3>
+                      <h3>Correlation Matrix — Across Patients</h3>
                       <p className="pane-desc">
                         Pearson r between selected vitals across {selectedPatients.length} patients.
-                        Values use the mean reading per patient per vital.
+                        Each patient contributes one mean value per vital. Shows whether vitals
+                        tend to be high or low together <em>across the patient population</em>.
                       </p>
                     </div>
                     <CorrelationMatrix
                       matrix={matrix}
                       vitals={selectedVitals}
                       selectedPatients={selectedPatients}
+                    />
+                  </div>
+                )}
+
+                {analysisTab === 'perpatient' && (
+                  <div className="tab-pane">
+                    <div className="pane-header">
+                      <h3>Correlation Matrix — Per Patient</h3>
+                      <p className="pane-desc">
+                        Pearson r computed from each individual patient's own readings over time.
+                        Requires ≥2 readings per vital per patient. Shows how a patient's vitals
+                        move together across their measurement history.
+                      </p>
+                    </div>
+                    <PerPatientMatrix
+                      parsedData={parsedData}
+                      selectedPatients={selectedPatients}
+                      selectedVitals={selectedVitals}
                     />
                   </div>
                 )}

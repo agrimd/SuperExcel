@@ -27,7 +27,7 @@ function textColor(r) {
   return Math.abs(r) > 0.5 ? '#fff' : '#333';
 }
 
-export default function CorrelationMatrix({ matrix, vitals, selectedPatients }) {
+export default function CorrelationMatrix({ matrix, vitals, selectedPatients, compact = false }) {
   if (!matrix || vitals.length < 2) {
     return (
       <div className="matrix-empty">
@@ -73,7 +73,7 @@ export default function CorrelationMatrix({ matrix, vitals, selectedPatients }) 
                       title={
                         isDiag
                           ? `${vA} vs ${vB} (same vital)`
-                          : `r = ${isNaN(r) ? 'N/A' : r.toFixed(4)}\np = ${formatPValue(p)}\nn = ${n} patients\n${interp.label}`
+                          : `r = ${isNaN(r) ? 'N/A' : r.toFixed(4)}\np = ${formatPValue(p)}\nn = ${n} readings\n${interp.label}`
                       }
                     >
                       {isDiag ? (
@@ -103,29 +103,35 @@ export default function CorrelationMatrix({ matrix, vitals, selectedPatients }) 
           <div className="gradient-bar"></div>
           <span className="legend-pos">+1 (Strong positive)</span>
         </div>
-        <p className="legend-note">✓ = statistically significant (p &lt; 0.05) &nbsp;|&nbsp; Hover cells for details</p>
-        <p className="legend-note">Based on {selectedPatients.length} patients using mean values per vital</p>
-      </div>
-
-      <div className="matrix-summary">
-        {vitals.map((vA, ai) =>
-          vitals.slice(ai + 1).map((vB) => {
-            const cell = matrix[vA]?.[vB];
-            const r = cell?.r ?? NaN;
-            if (isNaN(r)) return null;
-            const interp = interpretCorrelation(r);
-            if (Math.abs(r) < 0.3) return null; // Only show notable correlations
-            return (
-              <div
-                key={`${vA}-${vB}`}
-                className={`insight-chip ${r > 0 ? 'positive' : 'negative'}`}
-              >
-                <strong>{vA}</strong> &harr; <strong>{vB}</strong>: {interp.label} (r = {r.toFixed(2)})
-              </div>
-            );
-          })
+        {!compact && (
+          <>
+            <p className="legend-note">✓ = statistically significant (p &lt; 0.05) &nbsp;|&nbsp; Hover cells for details</p>
+            <p className="legend-note">Based on {selectedPatients.length} patients using mean values per vital</p>
+          </>
         )}
       </div>
+
+      {!compact && (
+        <div className="matrix-summary">
+          {vitals.map((vA, ai) =>
+            vitals.slice(ai + 1).map((vB) => {
+              const cell = matrix[vA]?.[vB];
+              const r = cell?.r ?? NaN;
+              if (isNaN(r)) return null;
+              const interp = interpretCorrelation(r);
+              if (Math.abs(r) < 0.3) return null;
+              return (
+                <div
+                  key={`${vA}-${vB}`}
+                  className={`insight-chip ${r > 0 ? 'positive' : 'negative'}`}
+                >
+                  <strong>{vA}</strong> &harr; <strong>{vB}</strong>: {interp.label} (r = {r.toFixed(2)})
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
     </div>
   );
 }

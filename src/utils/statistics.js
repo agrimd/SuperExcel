@@ -245,6 +245,39 @@ export function buildCorrelationMatrix(parsedData, selectedPatients, selectedVit
 }
 
 /**
+ * Builds a per-patient correlation matrix.
+ * For each selected patient, correlates their vitals using their individual readings over time.
+ * Returns { [patient]: { matrix: { [vitalA]: { [vitalB]: { r, p, n } } } } }
+ */
+export function buildPerPatientMatrices(parsedData, selectedPatients, selectedVitals) {
+  const { data } = parsedData;
+  const result = {};
+
+  selectedPatients.forEach((patient) => {
+    const pMatrix = {};
+    selectedVitals.forEach((vA) => {
+      pMatrix[vA] = {};
+      selectedVitals.forEach((vB) => {
+        const xVals = data[patient]?.[vA] || [];
+        const yVals = data[patient]?.[vB] || [];
+        const n = Math.min(xVals.length, yVals.length);
+        // Align paired readings
+        const pairs = Array.from({ length: n }, (_, i) => [xVals[i], yVals[i]])
+          .filter(([x, y]) => !isNaN(x) && !isNaN(y));
+        const xs = pairs.map(([x]) => x);
+        const ys = pairs.map(([, y]) => y);
+        const r = pearsonCorrelation(xs, ys);
+        const p = pValueFromPearson(r, xs.length);
+        pMatrix[vA][vB] = { r, p, n: xs.length };
+      });
+    });
+    result[patient] = { matrix: pMatrix };
+  });
+
+  return result;
+}
+
+/**
  * Returns scatter plot point data for two vitals across selected patients.
  */
 export function getScatterData(parsedData, selectedPatients, vitalX, vitalY) {
